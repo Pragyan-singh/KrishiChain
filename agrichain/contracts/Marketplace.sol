@@ -7,8 +7,11 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
+import "./CropToken.sol";
 
 contract Marketplace is ReentrancyGuard, Pausable, Ownable, IERC721Receiver {
+	uint256 public constant MAX_FEE_BPS = 10_000;
+
 	struct Listing {
 		address seller;
 		address nft;
@@ -31,6 +34,7 @@ contract Marketplace is ReentrancyGuard, Pausable, Ownable, IERC721Receiver {
 	constructor(IERC20 stablecoin_, uint256 feeBps_, address feeCollector_) {
 		require(address(stablecoin_) != address(0), "stablecoin");
 		require(feeCollector_ != address(0), "collector");
+		require(feeBps_ <= MAX_FEE_BPS, "fee too high");
 		stablecoin = stablecoin_;
 		feeBps = feeBps_;
 		feeCollector = feeCollector_;
@@ -42,6 +46,7 @@ contract Marketplace is ReentrancyGuard, Pausable, Ownable, IERC721Receiver {
 
 	function setFee(uint256 feeBps_, address feeCollector_) external onlyOwner {
 		require(feeCollector_ != address(0), "collector");
+		require(feeBps_ <= MAX_FEE_BPS, "fee too high");
 		feeBps = feeBps_;
 		feeCollector = feeCollector_;
 		emit FeeUpdated(feeBps_, feeCollector_);

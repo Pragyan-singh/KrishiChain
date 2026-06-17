@@ -45,10 +45,12 @@ export interface CropTokenInterface extends Interface {
       | "getApproved"
       | "getBatchData"
       | "getRoleAdmin"
+      | "grantMinterRole"
       | "grantRole"
       | "hasRole"
       | "isApprovedForAll"
       | "mintForFarmer"
+      | "mintMyCrop"
       | "name"
       | "owner"
       | "ownerOf"
@@ -60,7 +62,10 @@ export interface CropTokenInterface extends Interface {
       | "setApprovalForAll"
       | "supportsInterface"
       | "symbol"
+      | "tokenByIndex"
+      | "tokenOfOwnerByIndex"
       | "tokenURI"
+      | "totalSupply"
       | "transferFrom"
       | "transferOwnership"
   ): FunctionFragment;
@@ -108,6 +113,10 @@ export interface CropTokenInterface extends Interface {
     values: [BytesLike]
   ): string;
   encodeFunctionData(
+    functionFragment: "grantMinterRole",
+    values: [AddressLike]
+  ): string;
+  encodeFunctionData(
     functionFragment: "grantRole",
     values: [BytesLike, AddressLike]
   ): string;
@@ -122,6 +131,10 @@ export interface CropTokenInterface extends Interface {
   encodeFunctionData(
     functionFragment: "mintForFarmer",
     values: [AddressLike, string, BigNumberish, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "mintMyCrop",
+    values: [string, BigNumberish, BigNumberish]
   ): string;
   encodeFunctionData(functionFragment: "name", values?: undefined): string;
   encodeFunctionData(functionFragment: "owner", values?: undefined): string;
@@ -159,8 +172,20 @@ export interface CropTokenInterface extends Interface {
   ): string;
   encodeFunctionData(functionFragment: "symbol", values?: undefined): string;
   encodeFunctionData(
+    functionFragment: "tokenByIndex",
+    values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "tokenOfOwnerByIndex",
+    values: [AddressLike, BigNumberish]
+  ): string;
+  encodeFunctionData(
     functionFragment: "tokenURI",
     values: [BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "totalSupply",
+    values?: undefined
   ): string;
   encodeFunctionData(
     functionFragment: "transferFrom",
@@ -193,6 +218,10 @@ export interface CropTokenInterface extends Interface {
     functionFragment: "getRoleAdmin",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(
+    functionFragment: "grantMinterRole",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(functionFragment: "grantRole", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "hasRole", data: BytesLike): Result;
   decodeFunctionResult(
@@ -203,6 +232,7 @@ export interface CropTokenInterface extends Interface {
     functionFragment: "mintForFarmer",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "mintMyCrop", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "name", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "ownerOf", data: BytesLike): Result;
@@ -232,7 +262,19 @@ export interface CropTokenInterface extends Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "symbol", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "tokenByIndex",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "tokenOfOwnerByIndex",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(functionFragment: "tokenURI", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "totalSupply",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "transferFrom",
     data: BytesLike
@@ -493,6 +535,12 @@ export interface CropToken extends BaseContract {
 
   getRoleAdmin: TypedContractMethod<[role: BytesLike], [string], "view">;
 
+  grantMinterRole: TypedContractMethod<
+    [marketplace: AddressLike],
+    [void],
+    "nonpayable"
+  >;
+
   grantRole: TypedContractMethod<
     [role: BytesLike, account: AddressLike],
     [void],
@@ -518,6 +566,12 @@ export interface CropToken extends BaseContract {
       weightKg: BigNumberish,
       harvestDate: BigNumberish
     ],
+    [bigint],
+    "nonpayable"
+  >;
+
+  mintMyCrop: TypedContractMethod<
+    [tokenUri: string, weightKg: BigNumberish, harvestDate: BigNumberish],
     [bigint],
     "nonpayable"
   >;
@@ -573,7 +627,17 @@ export interface CropToken extends BaseContract {
 
   symbol: TypedContractMethod<[], [string], "view">;
 
+  tokenByIndex: TypedContractMethod<[index: BigNumberish], [bigint], "view">;
+
+  tokenOfOwnerByIndex: TypedContractMethod<
+    [owner: AddressLike, index: BigNumberish],
+    [bigint],
+    "view"
+  >;
+
   tokenURI: TypedContractMethod<[tokenId: BigNumberish], [string], "view">;
+
+  totalSupply: TypedContractMethod<[], [bigint], "view">;
 
   transferFrom: TypedContractMethod<
     [from: AddressLike, to: AddressLike, tokenId: BigNumberish],
@@ -621,6 +685,9 @@ export interface CropToken extends BaseContract {
     nameOrSignature: "getRoleAdmin"
   ): TypedContractMethod<[role: BytesLike], [string], "view">;
   getFunction(
+    nameOrSignature: "grantMinterRole"
+  ): TypedContractMethod<[marketplace: AddressLike], [void], "nonpayable">;
+  getFunction(
     nameOrSignature: "grantRole"
   ): TypedContractMethod<
     [role: BytesLike, account: AddressLike],
@@ -650,6 +717,13 @@ export interface CropToken extends BaseContract {
       weightKg: BigNumberish,
       harvestDate: BigNumberish
     ],
+    [bigint],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "mintMyCrop"
+  ): TypedContractMethod<
+    [tokenUri: string, weightKg: BigNumberish, harvestDate: BigNumberish],
     [bigint],
     "nonpayable"
   >;
@@ -712,8 +786,21 @@ export interface CropToken extends BaseContract {
     nameOrSignature: "symbol"
   ): TypedContractMethod<[], [string], "view">;
   getFunction(
+    nameOrSignature: "tokenByIndex"
+  ): TypedContractMethod<[index: BigNumberish], [bigint], "view">;
+  getFunction(
+    nameOrSignature: "tokenOfOwnerByIndex"
+  ): TypedContractMethod<
+    [owner: AddressLike, index: BigNumberish],
+    [bigint],
+    "view"
+  >;
+  getFunction(
     nameOrSignature: "tokenURI"
   ): TypedContractMethod<[tokenId: BigNumberish], [string], "view">;
+  getFunction(
+    nameOrSignature: "totalSupply"
+  ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
     nameOrSignature: "transferFrom"
   ): TypedContractMethod<

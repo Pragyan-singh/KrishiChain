@@ -1,0 +1,66 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String  @id @default(cuid())
+  email         String  @unique
+  name          String?
+  password      String  // In production, this should be hashed
+  role          String  // farmer, lender, buyer
+  kycStatus     String? // pending/verified/none
+  walletAddress String? @unique // store lowercase hex wallet, optional but unique
+
+  NFTs  NFT[]  @relation("UserNFTs")
+  Loans Loan[] @relation("BorrowerLoans")
+}
+
+model NFT {
+  id          Int    @id @default(autoincrement())
+  tokenId     Int
+  contract    String
+  metadataUri String
+  ownerId     String
+  owner       User   @relation("UserNFTs", fields: [ownerId], references: [id])
+
+  listings Listing[]
+  loans    Loan[]
+
+  @@unique([tokenId, contract]) // allows updates by tokenId + contract
+}
+
+model Loan {
+  id         Int    @id @default(autoincrement())
+  loanId     Int    @unique
+  nftId      Int
+  borrowerId String
+  borrower   User   @relation("BorrowerLoans", fields: [borrowerId], references: [id])
+
+  lender      String?
+  principal   String
+  interestBps Int
+  dueTs       Int
+  status      String
+
+  repaidAt  DateTime? // optional timestamp you may want to track
+  claimedAt DateTime? // optional timestamp you may want to track
+
+  nft NFT @relation(fields: [nftId], references: [id])
+}
+
+model Listing {
+  id        Int       @id @default(autoincrement())
+  listingId Int       @unique
+  nftId     Int
+  nft       NFT       @relation(fields: [nftId], references: [id])
+  seller    String
+  price     String
+  active    Boolean
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+}

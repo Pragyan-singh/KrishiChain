@@ -35,6 +35,19 @@ describe("Marketplace", function () {
     await market.waitForDeployment();
   });
 
+  it("rejects fee above 100% on deployment", async () => {
+    const marketFactory = (await ethers.getContractFactory("Marketplace")) as unknown as Marketplace__factory;
+    await expect(
+      marketFactory.connect(deployer).deploy(await musd.getAddress(), 10_001n, await feeCollector.getAddress())
+    ).to.be.revertedWith("fee too high");
+  });
+
+  it("rejects fee above 100% in setFee", async () => {
+    await expect(
+      market.connect(deployer).setFee(10_001n, await feeCollector.getAddress())
+    ).to.be.revertedWith("fee too high");
+  });
+
   it("lists and buys with fees", async () => {
     // Mint to seller and list
     await crop.mintForFarmer(await seller.getAddress(), "ipfs://batch", 200n, 1700000000n);

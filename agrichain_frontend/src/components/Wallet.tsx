@@ -1,200 +1,77 @@
-// components/Wallet.tsx
-import React, { useMemo } from "react";
-import {
-  useAccount,
-  useConnect,
-  useDisconnect,
-  useChainId,
-  useSwitchChain,
-} from "wagmi";
-import { injected } from "@wagmi/connectors";
-import { ethers } from "ethers";
+// src/components/Wallet.tsx
+import React from "react";
+import { useAccount, useConnect, useDisconnect } from "wagmi";
 
-const desiredChainId = 80001; // Polygon Mumbai (change as needed)
-
-export default function Wallet() {
+/**
+ * Wallet component (wagmi v2 friendly)
+ * - Uses only fields that are widely available across wagmi v2 minor versions
+ * - Avoids JSX.Element return type to bypass "Cannot find namespace 'JSX'" TS issue
+ */
+export default function Wallet(): React.ReactElement {
   const { address, isConnected } = useAccount();
-  const { connect } = useConnect();
-  const disconnect = useDisconnect().disconnect;
-  const chainId = useChainId();
-  const { chains, error: switchError, switchChain } = useSwitchChain();
-  const [switching, setSwitching] = React.useState(false);
-  const [balanceError, setBalanceError] = React.useState<string | null>(null);
+  const { connectors, connectAsync } = useConnect();
+  const { disconnect } = useDisconnect();
 
-  // Short address display
-  const short = useMemo(() => {
-    if (!address) return "";
-    return `${address.slice(0, 6)}...${address.slice(-4)}`;
-  }, [address]);
+  const shortAddress = address ? `${address.slice(0, 6)}...${address.slice(-4)}` : null;
 
-  const onConnectMetamask = async () => {
+  async function handleConnect(conn: typeof connectors[number]) {
     try {
-      await connect({ connector: injected() });
+      // some wagmi typings are strict about the connector param shape; cast to any to be safe
+      await connectAsync?.({ connector: conn as any });
     } catch (err: any) {
-      console.error("connect error", err);
+      console.error("connect error:", err);
+      // replace alert with nicer UI in production
+      alert(`Connect error: ${err?.message ?? err}`);
     }
-  };
+  }
 
-  const handleSwitchNetwork = async (id: number) => {
-    if (!switchChain) {
-      console.warn("switchChain not available");
-      return;
-    }
-    setSwitching(true);
+  async function handleDisconnect() {
     try {
-      await switchChain({ chainId: id });
+      // disconnect may be sync or async depending on the version; call and ignore return
+      await (disconnect as any)?.();
     } catch (err: any) {
-      console.error("switch chain error", err);
-    } finally {
-      setSwitching(false);
+      console.error("disconnect error:", err);
     }
-  };
-
-  const currentChain = chains?.find((c) => c.id === chainId);
-
-  const onWrongNetwork = typeof chainId === "number" && chainId !== desiredChainId;
+  }
 
   return (
-    <div style={{ border: "1px solid #eee", padding: 12, borderRadius: 8, maxWidth: 520 }}>
-      {!isConnected ? (
+    <div style={{ border: "1px solid #eee", padding: 12, borderRadius: 8, minWidth: 260 }}>
+      {isConnected ? (
         <>
+          <div style={{ marginBottom: 8 }}>
+            <strong>Connected</strong>
+          </div>
+          <div style={{ fontSize: 13, marginBottom: 6 }}>{shortAddress}</div>
+
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" onClick={onConnectMetamask} aria-label="Connect with MetaMask">
-              Connect MetaMask
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                // If you initialized Web3Modal elsewhere this will open it.
-                // This is optional — keep only if you have web3modal initialized globally.
-                (window as any)?.web3modal?.open?.()
-              }
-              aria-label="Open wallet modal"
-            >
-              Connect Wallet (Modal)
-            </button>
+            <button onClick={handleDisconnect}>Disconnect</button>
           </div>
         </>
       ) : (
         <>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div>
-              <strong>Address:</strong> {short}
-            </div>
-            <div>
-              <strong>Chain:</strong> {currentChain?.name ?? `Chain ${chainId ?? "unknown"}`} ({chainId ?? "?"})
-            </div>
-            <div>
-              <button type="button" onClick={() => disconnect?.()} aria-label="Disconnect wallet" disabled={switching}>
-                Disconnect
-              </button>
-            </div>
+          <div style={{ marginBottom: 8 }}>
+            <strong>Connect Wallet</strong>
           </div>
 
-          {/* Network check + switch */}
-          {onWrongNetwork && (
-            <div style={{ marginTop: 12, color: "orange" }}>
-              You are on the wrong network. Please switch to {chainsDisplayName(desiredChainId)}.
-              <div style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchNetwork(desiredChainId)}
-                  disabled={switching}
-                  aria-label={`Switch to ${chainsDisplayName(desiredChainId)}`}
-                >
-                  {switching ? "Switching..." : `Switch to ${chainsDisplayName(desiredChainId)}`}
-                </button>
-
-                {switchError && (
-                  <div style={{ color: "red", marginTop: 8 }}>
-                    Switch error: {String((switchError as any)?.message ?? switchError)}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Example: Show ETH/matic balance */}
-          <BalanceDisplay
-            address={address}
-            onError={(msg) => {
-              setBalanceError(msg);
-            }}
-          />
-          {balanceError && (
-            <div style={{ color: "red", marginTop: 8 }}>
-              Balance error: {balanceError}
-            </div>
-          )}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {connectors.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => handleConnect(c)}
+                disabled={!c.ready}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <span>{c.name}</span>
+                {!c.ready && <small style={{ marginLeft: 8, color: "#888" }}>Unavailable</small>}
+              </button>
+            ))}
+          </div>
         </>
       )}
-    </div>
-  );
-}
-
-// small helper to get name
-function chainsDisplayName(chainId: number) {
-  switch (chainId) {
-    case 80001:
-      return "Polygon Mumbai";
-    case 137:
-      return "Polygon Mainnet";
-    case 1:
-      return "Ethereum Mainnet";
-    case 31337:
-    case 1337:
-      return "Localhost (Hardhat)";
-    default:
-      return `Chain ${chainId}`;
-  }
-}
-
-function BalanceDisplay({
-  address,
-  onError,
-}: {
-  address?: string;
-  onError?: (msg: string) => void;
-}) {
-  const [balance, setBalance] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (!address) {
-      setBalance(null);
-      return;
-    }
-    let mounted = true;
-
-    (async () => {
-      try {
-        // ethers v6: BrowserProvider reads window.ethereum
-        const ethWindow = (window as any).ethereum;
-        if (!ethWindow) {
-          onError?.("No injected provider found (window.ethereum).");
-          return;
-        }
-        const provider = new ethers.BrowserProvider(ethWindow);
-        const bal = await provider.getBalance(address);
-        if (!mounted) return;
-        setBalance(ethers.formatEther(bal)); // human-readable
-      } catch (e: any) {
-        console.error("balance error", e);
-        onError?.(String(e?.message ?? e));
-        setBalance(null);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, [address, onError]);
-
-  if (!address) return null;
-  return (
-    <div style={{ marginTop: 12 }}>
-      <div>
-        <strong>Balance:</strong> {balance ?? "loading..."} {/* in ETH/MATIC units */}
-      </div>
     </div>
   );
 }

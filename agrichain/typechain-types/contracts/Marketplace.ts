@@ -26,6 +26,7 @@ import type {
 export interface MarketplaceInterface extends Interface {
   getFunction(
     nameOrSignature:
+      | "MAX_FEE_BPS"
       | "buy"
       | "cancel"
       | "feeBps"
@@ -54,6 +55,10 @@ export interface MarketplaceInterface extends Interface {
       | "Unpaused"
   ): EventFragment;
 
+  encodeFunctionData(
+    functionFragment: "MAX_FEE_BPS",
+    values?: undefined
+  ): string;
   encodeFunctionData(functionFragment: "buy", values: [BigNumberish]): string;
   encodeFunctionData(
     functionFragment: "cancel",
@@ -97,6 +102,10 @@ export interface MarketplaceInterface extends Interface {
   ): string;
   encodeFunctionData(functionFragment: "unpause", values?: undefined): string;
 
+  decodeFunctionResult(
+    functionFragment: "MAX_FEE_BPS",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(functionFragment: "buy", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "cancel", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "feeBps", data: BytesLike): Result;
@@ -284,6 +293,8 @@ export interface Marketplace extends BaseContract {
     event?: TCEvent
   ): Promise<this>;
 
+  MAX_FEE_BPS: TypedContractMethod<[], [bigint], "view">;
+
   buy: TypedContractMethod<[listingId: BigNumberish], [void], "nonpayable">;
 
   cancel: TypedContractMethod<[listingId: BigNumberish], [void], "nonpayable">;
@@ -346,6 +357,9 @@ export interface Marketplace extends BaseContract {
     key: string | FunctionFragment
   ): T;
 
+  getFunction(
+    nameOrSignature: "MAX_FEE_BPS"
+  ): TypedContractMethod<[], [bigint], "view">;
   getFunction(
     nameOrSignature: "buy"
   ): TypedContractMethod<[listingId: BigNumberish], [void], "nonpayable">;
